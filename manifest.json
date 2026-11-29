@@ -1,11 +1,11 @@
 {
-    "name": "biocampo_app",
-    "short_name": "biocampo_app",
+    "name": "BioCampo",
+    "short_name": "BioCampo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#004D40",
+    "theme_color": "#004D40",
+    "description": "Sistema Móvil Offline-First para Avistamientos de Biodiversidad en Entornos Naturales (v2.0.0).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
