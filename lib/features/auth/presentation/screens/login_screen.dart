@@ -151,7 +151,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF64748B),
                       ),
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'v2.0.0 · Expedición Offline-First',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF00796B),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
 
                     // Campo de Usuario
                     const Text(
@@ -165,6 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     TextField(
                       controller: _matriculaController,
+                      textInputAction: TextInputAction.next,
                       style: const TextStyle(fontSize: 16, color: Color(0xFF0F2F38)),
                       decoration: InputDecoration(
                         hintText: 'Ingresa tu usuario',
@@ -191,6 +202,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _isLoading ? null : _handleLogin(),
                       style: const TextStyle(fontSize: 16, color: Color(0xFF0F2F38)),
                       decoration: InputDecoration(
                         hintText: 'Ingresa tu contraseña',

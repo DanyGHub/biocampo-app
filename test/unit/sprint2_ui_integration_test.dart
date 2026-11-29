@@ -358,4 +358,95 @@ void main() {
     expect(find.byType(FlutterMap), findsOneWidget);
     expect(find.text('EN LÍNEA'), findsOneWidget);
   });
+
+  testWidgets('Exportación CSV protege coordenadas de especie NOM-059 en vista pública (HU-03 + HU-07)',
+      (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    const geolocatorChannel = MethodChannel('flutter.baseflow.com/geolocator');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      geolocatorChannel,
+      (MethodCall call) async {
+        switch (call.method) {
+          case 'isLocationServiceEnabled':
+            return true;
+          case 'checkPermission':
+          case 'requestPermission':
+            return 2;
+          case 'getCurrentPosition':
+            return <String, dynamic>{
+              'latitude': 21.8853,
+              'longitude': -102.2916,
+              'altitude': 1888.0,
+              'accuracy': 3.0,
+              'timestamp': DateTime.now().millisecondsSinceEpoch,
+              'heading': 0.0,
+              'heading_accuracy': 0.0,
+              'speed': 0.0,
+              'speed_accuracy': 0.0,
+              'altitude_accuracy': 1.0,
+              'vertical_speed': 0.0,
+              'vertical_speed_accuracy': 0.0,
+              'is_mocked': false,
+            };
+          default:
+            return null;
+        }
+      },
+    );
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(geolocatorChannel, null));
+
+    final networkService = NetworkStatusService(
+      checkConnectivityFn: () async => [ConnectivityResult.wifi],
+      reachabilityFn: () async => true,
+      connectivityStream: const Stream<List<ConnectivityResult>>.empty(),
+    );
+
+    final db = AppDatabase.instance;
+    db.clearForTesting();
+    await db.initialize();
+    final authService = AuthService(database: db);
+    await authService.login('docente_eval', 'BioCampo2026!');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.solarLightTheme,
+        home: HomeScreen(
+          authService: authService,
+          networkStatusService: networkService,
+          mapTileProvider: _TestMemoryTileProvider(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Guardar un Jaguar (protegida) desde la pestaña Mapa y GPS con reporte rápido
+    await tester.tap(find.text('Mapa y GPS'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Registrar Avistamiento con este GPS'));
+    await tester.tap(find.text('Registrar Avistamiento con este GPS'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Jaguar');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar Reporte Verificable'));
+    await tester.pumpAndSettle();
+
+    // En Tab Reportes Guardados, activar vista pública ("Probar sin permiso")
+    await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('Reportes Guardados')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Probar sin permiso'));
+    await tester.tap(find.text('Probar sin permiso'));
+    await tester.pumpAndSettle();
+
+    // Exportar CSV debe ofuscar la coordenada exacta (21.8853 / -102.2916)
+    await tester.ensureVisible(find.text('Exportar CSV'));
+    await tester.tap(find.text('Exportar CSV'));
+    await tester.pumpAndSettle();
+    expect(find.text('Exportación CSV (RFC 4180)'), findsOneWidget);
+    expect(find.textContaining('ofuscadas ±5 km en modo público'), findsOneWidget);
+    expect(find.textContaining('21.8853'), findsNothing);
+    expect(find.textContaining('-102.2916'), findsNothing);
+
+    await tester.tap(find.text('Cerrar'));
+    await tester.pumpAndSettle();
+  });
 }

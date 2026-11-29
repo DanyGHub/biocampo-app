@@ -311,19 +311,35 @@ class _HomeScreenState extends State<HomeScreen>
       return;
     }
 
-    final mapList = _reportes.map((r) => {
-      'id': r.id,
-      'fecha': r.fechaHora,
-      'especie': r.nombreComun,
-      'latitud': r.latitud,
-      'longitud': r.longitud,
-      'sustrato': r.sustrato,
-      'foto_path': r.fotoPath ?? 'Sin foto',
+    int obfuscatedCount = 0;
+    final mapList = _reportes.map((r) {
+      final shouldObfuscate = r.esProtegida && _simulateUnauthorizedView;
+      double exportLat = r.latitud;
+      double exportLon = r.longitud;
+      if (shouldObfuscate) {
+        final obf = CoordinateProtectionService.obfuscateCoordinate(
+          r.latitud,
+          r.longitud,
+          seed: r.id ?? r.nombreComun.hashCode,
+        );
+        exportLat = obf.lat;
+        exportLon = obf.lon;
+        obfuscatedCount++;
+      }
+      return {
+        'id': r.id,
+        'fecha': r.fechaHora,
+        'especie': r.nombreComun,
+        'latitud': exportLat,
+        'longitud': exportLon,
+        'sustrato': r.sustrato,
+        'foto_path': r.fotoPath ?? 'Sin foto',
+      };
     }).toList();
 
     final csvText = await CsvExportService.generarArchivoCsvLocal(
       registros: mapList,
-      nombreArchivo: 'biocampo_muestreos_sprint1.csv',
+      nombreArchivo: 'biocampo_muestreos_v2.csv',
     );
 
     if (!mounted) return;
@@ -344,7 +360,11 @@ class _HomeScreenState extends State<HomeScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Se generó la exportación de ${_reportes.length} avistamientos bajo estándar RFC 4180 en UTF-8.'),
+            Text(
+              obfuscatedCount > 0
+                  ? 'Se generó la exportación de ${_reportes.length} avistamientos bajo estándar RFC 4180 en UTF-8 ($obfuscatedCount especie(s) protegida(s) con coordenadas ofuscadas ±5 km en modo público).'
+                  : 'Se generó la exportación de ${_reportes.length} avistamientos bajo estándar RFC 4180 en UTF-8.',
+            ),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -1651,6 +1671,8 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
             const Divider(height: 24),
+            _summaryRow('Versión:', 'v2.0.0 (Incremento 2)'),
+            const SizedBox(height: 6),
             _summaryRow('Vigencia:', '${decoded?.remainingTime.inHours ?? 24} horas restantes'),
             const SizedBox(height: 14),
             const Text(
